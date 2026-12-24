@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#111111">
+<title>Jefphoto — Real Photo Booth</title>
+<style>
+:root{--bg:#f4f2ed;--ink:#171717;--muted:#777;--panel:#fff;--line:#e7e3dc;--accent:#d94b36}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+header{padding:22px 18px 14px;display:flex;align-items:center;justify-content:space-between;max-width:1100px;margin:auto}
+.brand{font-weight:950;letter-spacing:-1.5px;font-size:27px}.brand span{color:var(--accent)}.sub{font-size:10px;letter-spacing:2px;color:var(--muted);font-weight:700}
+main{max-width:1100px;margin:auto;padding:8px 16px 40px;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(300px,.9fr);gap:16px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px;box-shadow:0 8px 30px #241b1008}
+h2{font-size:14px;letter-spacing:.8px;margin:0 0 13px}.cameraWrap{background:#161616;border-radius:13px;overflow:hidden;position:relative;aspect-ratio:4/3;display:grid;place-items:center}
+video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}.cameraWrap.off video{display:none}
+#cameraMessage{position:absolute;color:#fff;text-align:center;padding:22px;font-size:13px;line-height:1.6}
+.controls{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+button,select,input{font:inherit}button{border:0;border-radius:10px;padding:11px 14px;background:#171717;color:white;font-weight:750;cursor:pointer}
+button:disabled{opacity:.35;cursor:not-allowed}.secondary{background:#efede8;color:#222}.danger{background:#fff0ed;color:#b12e20}.accent{background:var(--accent);color:white}
+.field{margin:14px 0}.field label{display:flex;justify-content:space-between;gap:8px;font-size:12px;font-weight:750;margin-bottom:8px}
+select{width:100%;padding:11px;border:1px solid var(--line);border-radius:10px;background:white}
+.segment{display:flex;gap:7px}.segment button{flex:1;background:#efede8;color:#333}.segment button.active{background:#171717;color:white}
+input[type=color]{width:42px;height:36px;border:0;background:none;padding:0;vertical-align:middle}input[type=range]{width:100%;accent-color:#171717}
+.colorrow{display:flex;align-items:center;gap:12px}.swatches{display:flex;gap:7px;flex-wrap:wrap}.swatch{width:27px;height:27px;border-radius:50%;border:2px solid #ddd;padding:0}.swatch.active{outline:2px solid #171717;outline-offset:2px}
+.previewArea{background:#eae7e1;border-radius:13px;padding:14px;min-height:330px;display:grid;place-items:center;overflow:hidden}
+#sheet{background:white;display:flex;align-items:center;justify-content:center;gap:8px;padding:14px;box-shadow:0 5px 22px #0002;max-width:100%;max-height:520px;overflow:hidden}
+#sheet.strip{flex-direction:column;width:190px}#sheet.grid{display:grid;grid-template-columns:1fr 1fr;width:280px}
+.photo{width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;display:block;background:#ddd;min-height:35px}
+#sheet.strip .photo{width:100%}#sheet.grid .photo{width:100%}
+#sheet.landscape{width:min(100%,440px);min-height:230px}#sheet.print46{width:240px;min-height:360px}
+#sheet.empty{color:#888;font-size:12px;text-align:center}
+.thumbs{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;margin-top:12px}
+.thumb{position:relative;border:2px solid transparent;border-radius:9px;overflow:hidden;background:#eee;aspect-ratio:4/3;cursor:pointer}
+.thumb img{width:100%;height:100%;object-fit:cover}.thumb.selected{border-color:var(--accent)}
+.thumb small{position:absolute;left:4px;top:3px;background:#111b;color:white;border-radius:5px;padding:2px 5px;font-size:9px}
+.status{font-size:12px;color:var(--muted);margin-top:9px;min-height:18px}
+.countdown{position:absolute;inset:0;display:none;place-items:center;background:#0008;color:white;font-size:76px;font-weight:900}
+.note{font-size:11px;color:#777;line-height:1.6;margin-top:10px}
+@media(max-width:760px){main{grid-template-columns:1fr;padding:5px 12px 28px}header{padding:17px 14px 10px}.panel{padding:13px}#sheet{max-height:430px}.previewArea{min-height:300px}}
+</style>
+</head>
+<body>
+<header><div><div class="brand">JEF<span>PHOTO</span></div><div class="sub">REAL PHOTO BOOTH SYSTEM</div></div><div class="sub">MOBILE READY</div></header>
+<main>
+<section class="panel">
+<h2>01 / LIVE CAMERA</h2>
+<div class="cameraWrap off" id="cameraWrap"><video id="video" autoplay playsinline muted></video><div id="cameraMessage">กด “เปิดกล้อง” และอนุญาตให้เว็บไซต์เข้าถึงกล้อง</div><div class="countdown" id="countdown">3</div></div>
+<div class="controls"><button class="accent" id="startCamera">เปิดกล้อง</button><button class="secondary" id="switchCamera" disabled>สลับกล้อง</button><button class="secondary" id="takePhoto" disabled>ถ่ายภาพ</button></div>
+<div class="field"><label>จำนวนภาพต่อชุด</label><div class="segment" id="countChoices"><button data-count="2">2 รูป</button><button class="active" data-count="4">4 รูป</button><button data-count="5">5 รูป</button></div></div>
+<div class="controls"><button id="retake" class="secondary" disabled>ถ่ายใหม่ภาพที่เลือก</button><button id="clear" class="danger">ล้างภาพทั้งหมด</button></div>
+<div class="thumbs" id="thumbs"></div>
+<div class="status" id="status">ยังไม่ได้เปิดกล้อง</div>
+<p class="note">การเปิดกล้องต้องใช้งานผ่าน HTTPS หรือ localhost และต้องกดยินยอมสิทธิ์กล้องในเบราว์เซอร์</p>
+</section>
+<section class="panel">
+<h2>02 / CUSTOMIZE & EXPORT</h2>
+<div class="field"><label>รูปแบบการจัดวาง</label><div class="segment" id="layoutChoices"><button class="active" data-layout="strip">Photo Strip</button><button data-layout="grid">Photo Grid</button></div></div>
+<div class="field"><label>ขนาดงานพิมพ์</label><select id="orientation"><option value="portrait">แนวตั้ง</option><option value="landscape">แนวนอน</option><option value="print46">4 × 6 นิ้ว (แนวตั้ง)</option></select></div>
+<div class="field"><label>สีกรอบ</label><div class="colorrow"><input type="color" id="frameColor" value="#ffffff"><div class="swatches" id="swatches"><button class="swatch active" style="background:#ffffff" data-color="#ffffff"></button><button class="swatch" style="background:#111111" data-color="#111111"></button><button class="swatch" style="background:#f2d6c9" data-color="#f2d6c9"></button><button class="swatch" style="background:#d9e5d5" data-color="#d9e5d5"></button><button class="swatch" style="background:#e8dff5" data-color="#e8dff5"></button><button class="swatch" style="background:#e8c64a" data-color="#e8c64a"></button></div></div></div>
+<div class="field"><label>ความหนากรอบ <span id="borderVal">14 px</span></label><input id="borderSize" type="range" min="0" max="50" value="14"></div>
+<div class="field"><label>ระยะห่างระหว่างภาพ <span id="gapVal">8 px</span></label><input id="gapSize" type="range" min="0" max="30" value="8"></div>
+<div class="field"><label>ตัวอย่างผลงาน</label><div class="previewArea"><div id="sheet" class="strip empty">ภาพที่ถ่ายจะปรากฏที่นี่</div></div></div>
+<div class="controls"><button class="accent" id="downloadPng" disabled>ดาวน์โหลด PNG</button><button id="downloadJpg" class="secondary" disabled>ดาวน์โหลด JPG</button><button id="restart" class="secondary">เริ่มใหม่</button></div>
+<div class="status" id="exportStatus"></div>
+</section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const video=$('video'), cameraWrap=$('cameraWrap'), message=$('cameraMessage'), countdown=$('countdown');
+let stream=null,facing='user',photos=[],target=4,selected=0,layout='strip';
+const setStatus=t=>$('status').textContent=t;
+async function openCamera(){
+ try{
+  if(!navigator.mediaDevices?.getUserMedia) throw new Error('เบราว์เซอร์นี้ไม่รองรับกล้อง หรือไม่ได้เปิดผ่าน HTTPS');
+  if(stream) stream.getTracks().forEach(t=>t.stop());
+  stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:facing,width:{ideal:1920},height:{ideal:1080}},audio:false});
+  video.srcObject=stream;await video.play();cameraWrap.classList.remove('off');message.style.display='none';
+  $('takePhoto').disabled=false;$('switchCamera').disabled=false;setStatus('กล้องพร้อมใช้งาน');
+ }catch(e){message.style.display='block';message.textContent='เปิดกล้องไม่สำเร็จ: '+e.message;setStatus('กรุณาอนุญาตการใช้กล้องและลองอีกครั้ง')}
+}
+$('startCamera').onclick=openCamera;
+$('switchCamera').onclick=async()=>{facing=facing==='user'?'environment':'user';await openCamera();video.style.transform=facing==='user'?'scaleX(-1)':'none'};
+document.querySelectorAll('#countChoices button').forEach(b=>b.onclick=()=>{target=+b.dataset.count;document.querySelectorAll('#countChoices button').forEach(x=>x.classList.toggle('active',x===b));setStatus(`กำหนดถ่าย ${target} ภาพ`)});
+async function snap(){
+ if(!stream)return;
+ if(photos.length>=target){setStatus('ครบจำนวนภาพแล้ว เลือกภาพเพื่อถ่ายใหม่หรือล้างภาพ');return}
+ for(let n=3;n>0;n--){countdown.style.display='grid';countdown.textContent=n;await new Promise(r=>setTimeout(r,700))}
+ countdown.style.display='none';
+ const c=document.createElement('canvas');c.width=video.videoWidth||1280;c.height=video.videoHeight||960;
+ const ctx=c.getContext('2d');if(facing==='user'){ctx.translate(c.width,0);ctx.scale(-1,1)}ctx.drawImage(video,0,0,c.width,c.height);
+ photos.push(c.toDataURL('image/jpeg',.94));selected=photos.length-1;render();setStatus(`ถ่ายแล้ว ${photos.length}/${target} ภาพ`);
+ if(photos.length===target)setStatus('ถ่ายครบแล้ว! กดดาวน์โหลด หรือแตะภาพเพื่อเลือกถ่ายใหม่');
+}
+$('takePhoto').onclick=snap;
+$('retake').onclick=()=>{if(selected<0||selected>=photos.length)return;photos.splice(selected,1);render();snap()};
+$('clear').onclick=()=>{photos=[];selected=0;render();setStatus('ล้างภาพทั้งหมดแล้ว')};
+$('restart').onclick=()=>{photos=[];selected=0;render();$('exportStatus').textContent='';setStatus('เริ่มต้นใหม่แล้ว')};
+function render(){
+ $('thumbs').innerHTML='';
+ photos.forEach((src,i)=>{const d=document.createElement('div');d.className='thumb'+(i===selected?' selected':'');d.innerHTML=`<img src="${src}"><small>${i+1}</small>`;d.onclick=()=>{selected=i;render()};$('thumbs').append(d)});
+ $('retake').disabled=!photos.length;$('downloadPng').disabled=!photos.length;$('downloadJpg').disabled=!photos.length;
+ const sheet=$('sheet');sheet.className=layout+' '+$('orientation').value+(photos.length?'':' empty');sheet.style.background=$('frameColor').value;sheet.style.padding=$('borderSize').value+'px';sheet.style.gap=$('gapSize').value+'px';
+ sheet.innerHTML='';
+ if(!photos.length){sheet.textContent='ภาพที่ถ่ายจะปรากฏที่นี่';return}
+ if(layout==='grid'){photos.forEach(src=>{const im=document.createElement('img');im.className='photo';im.src=src;sheet.append(im)})}
+ else photos.forEach(src=>{const im=document.createElement('img');im.className='photo';im.src=src;sheet.append(im)});
+}
+document.querySelectorAll('#layoutChoices button').forEach(b=>b.onclick=()=>{layout=b.dataset.layout;document.querySelectorAll('#layoutChoices button').forEach(x=>x.classList.toggle('active',x===b));render()});
+$('frameColor').oninput=()=>{document.querySelectorAll('.swatch').forEach(x=>x.classList.toggle('active',x.dataset.color===$('frameColor').value));render()};
+document.querySelectorAll('.swatch').forEach(b=>b.onclick=()=>{$('frameColor').value=b.dataset.color;document.querySelectorAll('.swatch').forEach(x=>x.classList.toggle('active',x===b));render()});
+$('borderSize').oninput=()=>{$('borderVal').textContent=$('borderSize').value+' px';render()};
+$('gapSize').oninput=()=>{$('gapVal').textContent=$('gapSize').value+' px';render()};
+$('orientation').onchange=render;
+function makeExport(type){
+ if(!photos.length)return;
+ const imgs=photos.map(src=>new Promise(resolve=>{const im=new Image();im.onload=()=>resolve(im);im.src=src}));
+ Promise.all(imgs).then(images=>{
+  const isGrid=layout==='grid',land=$('orientation').value==='landscape',w=land?1800:1200,h=land?1200:1800;
+  const pad=+$('borderSize').value*3,gap=+$('gapSize').value*3,cols=isGrid?2:1,rows=isGrid?Math.ceil(images.length/2):images.length;
+  const cellW=(w-pad*2-gap*(cols-1))/cols,cellH=(h-pad*2-gap*(rows-1))/rows;
+  const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;const ctx=canvas.getContext('2d');
+  ctx.fillStyle=$('frameColor').value;ctx.fillRect(0,0,w,h);
+  images.forEach((im,i)=>{let col=isGrid?i%2:0,row=isGrid?Math.floor(i/2):i;let x=pad+col*(cellW+gap),y=pad+row*(cellH+gap);
+   let scale=Math.max(cellW/im.width,cellH/im.height),sw=cellW/scale,sh=cellH/scale,sx=(im.width-sw)/2,sy=(im.height-sh)/2;
+   ctx.drawImage(im,sx,sy,sw,sh,x,y,cellW,cellH)});
+  const a=document.createElement('a');a.href=canvas.toDataURL(type==='png'?'image/png':'image/jpeg',.94);a.download='jefphoto-'+Date.now()+'.'+type;a.click();$('exportStatus').textContent='สร้างไฟล์ '+type.toUpperCase()+' เรียบร้อยแล้ว';
+ });
+}
+$('downloadPng').onclick=()=>makeExport('png');$('downloadJpg').onclick=()=>makeExport('jpg');
+render();
+</script>
+</body></html>
